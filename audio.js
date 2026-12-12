@@ -80,9 +80,10 @@ function beginScene() {
 
 // Cue off the animation clock so pauses and slow frames don't let the
 // sound get ahead of the picture. The music has its own clock, started at GO.
+export const biteTimes = { first: 3.88, second: 5.08, dash: 5.89, catch: .61 }
 const intro = [
   [0, 'bell'], [1.83, 'shock'], [2.24, 'pant'], [2.59, 'pant'], [2.92, 'pant'],
-  [3.23, 'pant'], [3.66, 'chomp'], [4.14, 'chomp'], [4.4, 'dash']
+  [3.23, 'pant'], [biteTimes.first, 'chomp'], [biteTimes.second, 'chomp'], [biteTimes.dash, 'dash']
 ]
 let cue = 0
 
@@ -343,7 +344,7 @@ export function sound(event) {
     case 'catch':
       playing = false
       band.gain.setTargetAtTime(0, t, .09)
-      chomp(t + .52)
+      chomp(t + biteTimes.catch)
       break
     case 'coin':
       chime(31, 0, .16, .07)

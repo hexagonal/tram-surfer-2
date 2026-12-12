@@ -355,8 +355,8 @@ h2 {
   .stats { font-size: 10px; padding-inline: .7em; }
 }
 
-/* The opening is composed for the full 16:9 frame, including on phones. */
-canvas.opening {
+/* Both cinematics use the full 16:9 frame, including on phones. */
+canvas.cinematic {
   width: min(100vw, 177.7778dvh);
   height: min(100dvh, 56.25vw);
 }

@@ -1,6 +1,7 @@
 import {draw} from './render.js'
+import {biteTimes} from './audio.js'
 
-export const INTRO_DURATION=5.6, CATCH_DURATION=.85
+export const INTRO_DURATION=biteTimes.dash+1.2, CATCH_DURATION=1.5
 const ink='#130f28', white='#fffbea', gold='#ffdc29', red='#ff3926'
 const skin='#ffbf85', shadow='#d86349', fur='#f49a27', cream='#ffe3a6', rust='#b84919'
 const {sin,cos,PI,abs,max,min,round}=Math
@@ -230,6 +231,10 @@ function stop(t,scroll=0){
 
 // Hand-drawn katakana paths keep both names readable without CJK fonts.
 const kana={
+  ガ:[[0,5,14,5,13,15,9,15],[7,0,6,9,4,13,1,16],[12,-2,14,1],[16,-2,18,1]],
+  ブ:[[0,4,14,4,12,9,9,13,3,16],[11,-2,13,1],[15,-2,17,1]],
+  ッ:[[3,7,5,11],[8,6,9,10],[15,6,13,12,8,16]],
+  '！':[[8,0,8,11],[8,13,8,16]],
   サ:[[0,5,16,5],[4,1,4,10],[12,0,12,8,10,13,6,16]],
   ー:[[0,8,15,8]],
   フ:[[0,3,15,3,13,9,10,13,4,16]],
@@ -276,13 +281,43 @@ function shockLines(x,y){
   shape(gold,2,x,y,x-20,y-19,x-13,y-23,x-15,y-34,x-1,y-35)
   shape(gold,2,x+7,y,x+10,y-32,x+21,y-28)
 }
+// Pop each caption on contact. Keep the settled lettering on screen
+// while the lower jaw swings back open for the next bite.
+function caption(x,y,age,tilt){
+  if(age<0)return
+  const pop=1+.10*(1-ease(age/.16))
+  pose(x,y,pop,()=>{
+    c.rotate(tilt)
+    shape('#e52725',2,-64,-17,-49,-18,-55,-30,-19,-21,3,-33,16,-22,56,-28,52,-18,69,-18,61,-2,72,12,42,14,50,29,10,21,-23,32,-28,18,-65,23,-59,9,-73,7)
+    c.font='italic 900 45px "Barlow Condensed", sans-serif'
+    c.textAlign='center';c.textBaseline='middle'
+    c.strokeStyle=ink;c.lineWidth=6
+    c.strokeText('CHOMP!',0,-1,126)
+    c.strokeText('CHOMP!',0,-4,126)
+    c.fillStyle=white;c.fillText('CHOMP!',0,-4,126)
+    shape(gold,2,-44,16,48,15,42,42,-49,42)
+    c.translate(-37,21)
+    for(const glyph of 'ガブッ！'){
+      for(const path of kana[glyph])line(ink,3.2,...path)
+      c.translate(19,0)
+    }
+  })
+}
+function jaw(age){
+  if(age<0)return 1-unit(1+age/.24)**2
+  return ease((age-.29)/.36)
+}
 function chomp(t){
-  const dt=min(abs(t-3.66),abs(t-4.14))
-  const open=unit((dt-.048)/.135)
+  const first=t-biteTimes.first,second=t-biteTimes.second
+  const age=second<-.6?first:second
+  const open=jaw(age)
+  const snap=age<0?0:1-ease(age/.2)
   box(0,0,480,270,'#ffab20')
-  rays(247,122,t,'#f96229')
-  pose(216+28*(1-open),124+2*sin(t*60),3.75,()=>dogHead(open,dt<.072))
-  if(!open)shockLines(354,112)
+  rays(237,126,t,'#f96229')
+  pose(226+8*(1-open)+3*snap,126+4*sin(t*5),2.74,()=>dogHead(open,open<.16))
+  if(open<.14)shockLines(328,108)
+  caption(86,78,first,-.12)
+  caption(396,175,second,.1)
 }
 export function intro(ctx,t){
   c=ctx;c.save();c.lineJoin='round';c.imageSmoothingEnabled=false
@@ -303,9 +338,9 @@ export function intro(ctx,t){
     oval(dogX-26,235,70,8,'#47335488')
     dog(dogX,235,1.85,t,.66+.12*sin(t*20),1-u)
   }else if(t<3.39)card(true,t-2.6)
-  else if(t<4.4)chomp(t)
+  else if(t<biteTimes.dash)chomp(t)
   else{
-    const p=unit((t-4.4)/1.2),x=261+470*p**3
+    const p=unit((t-biteTimes.dash)/1.2),x=261+470*p**3
     stop(t,p*280)
     oval(x,233,50,6,'#47335488')
     kid(x,233,1.75,t,1,1)
@@ -316,18 +351,18 @@ export function intro(ctx,t){
       oval(x-80-q*182,229+sin(i*23)*12,10*q,6*q,'#fff5dca1')
     }
   }
-  for(const cut of [.65,1.68,2.6,3.39,4.4])flash(t,cut)
+  for(const cut of [.65,1.68,2.6,3.39,biteTimes.dash])flash(t,cut)
   c.restore()
 }
 export function caught(ctx,t,g){
   draw(ctx,{...g,danger:0})
   c=ctx;c.save();c.lineJoin='round'
   const x=240+67*g.x,y=231-9.7*g.y
-  const u=ease(t/.47),bite=unit((.52-t)/.16)
+  const age=t-biteTimes.catch,u=ease(t/.61),bite=jaw(age)
   const dx=x-45-125*(1-u),dy=y+27+25*(1-u)-25*sin(PI*u)
-  dog(dx,dy,1.25,t,bite,t<.45?1:0)
-  if(t>=.52){
-    const p=unit((t-.52)/.33)
+  dog(dx,dy,1.25,t,bite,t<.54?1:0)
+  if(age>=0){
+    const p=unit(age/.87)
     rays(x,y-35,t,'#ffe95e96')
     for(let i=0;i<6;i++){
       const a=i*1.047+t*3
@@ -336,6 +371,7 @@ export function caught(ctx,t,g){
       })
     }
   }
-  flash(t,.52)
+  flash(t,biteTimes.catch)
+  caption(240,79,age,-.1)
   c.restore()
 }

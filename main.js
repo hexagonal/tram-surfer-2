@@ -34,9 +34,9 @@ function show(next) {
   gesture = null
   mode = next
   const paused = mode === 'pause'
-  const opening = mode === 'intro' || (paused && resumeMode === 'intro')
+  const scene = paused ? resumeMode : mode
   const overlay = paused || mode === 'over'
-  canvas.classList.toggle('opening', opening)
+  canvas.classList.toggle('cinematic', scene === 'intro' || scene === 'catch')
   $('#title').hidden = mode !== 'menu'
   $('footer').hidden = !overlay && mode !== 'menu'
   $('#hud').hidden = mode !== 'run'
@@ -45,7 +45,7 @@ function show(next) {
   $('#overlay').hidden = !overlay
   $('#best').textContent = format(best)
   if (overlay) {
-    $('#results').hidden = opening
+    $('#results').hidden = scene === 'intro'
     const ending = game.splash ? 'Splash!' : game.fell ? 'You fell!' : 'Caught!'
     $('h2').textContent = paused ? 'Paused' : ending
     $('#again span').textContent = paused ? 'Resume' : 'Retry'
@@ -174,6 +174,8 @@ function showBonuses() {
 }
 
 function finishRun() {
+  // Clear the bite caption before showing the result over the track.
+  if (mode === 'catch') draw(ctx, game)
   sound('over')
   show('over')
 }
