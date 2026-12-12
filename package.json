@@ -1,0 +1,20 @@
+{
+  "name": "tram-surfer-2",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build --base ./",
+    "preview": "vite preview",
+    "test": "node --test",
+    "postbuild": "node scripts/licenses.js",
+    "standalone": "npm run build && node scripts/standalone.js"
+  },
+  "devDependencies": {
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "vite": "^8.4.2"
+  }
+}
